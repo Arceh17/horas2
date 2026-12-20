@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horas de servicio</title>
+<meta name="theme-color" content="#ffc8dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Horas">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7fa,#1c1016);--card:light-dark(#fff,#29151f);--ink:light-dark(#2a1320,#f7e9f0);--sub:light-dark(#7c5d6c,#bb9bab);--pri:#a3205e;--pri2:light-dark(#c2185b,#f7a8c8);--acc:#f7a1c4;--line:light-dark(#f3dde7,#3f2431);--danger:#d32f2f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom));overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(160deg,#ffdbe8,#f9b4cf);color:#4a1030;padding:calc(14px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 26px 26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:20px;margin:0;font-weight:700}
+.icon{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.55);color:#4a1030;font-size:22px;display:grid;place-items:center}
+.mes{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.mes span{font-size:18px;font-weight:600}
+.total{font-size:52px;font-weight:800;line-height:1.05;letter-spacing:-.5px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.lbl{opacity:.8;font-size:15px}
+.barra{height:10px;background:rgba(255,255,255,.65);border-radius:6px;overflow:hidden;margin-top:14px}
+.barra i{display:block;height:100%;background:#e0578d;width:0;transition:width .3s}
+#metaTxt{font-size:15px;margin-top:6px;opacity:.9}
+</style>
+<header>
+  <div class="top">
+    <h1>Horas de servicio</h1>
+    <button class="icon" id="btnAjustes" aria-label="Ajustes">⚙︎</button>
+  </div>
+  <div class="mes">
+    <button class="icon" id="prev" aria-label="Mes anterior">‹</button>
+    <span id="mesNombre"></span>
+    <button class="icon" id="next" aria-label="Mes siguiente">›</button>
+  </div>
+  <div class="lbl">Total del mes</div>
+  <div class="total" id="total">0 h</div>
+  <div id="metaBox" hidden>
+    <div class="barra"><i id="metaBar"></i></div>
+    <div id="metaTxt"></div>
+  </div>
+</header>
+
+<style>
+main{padding:16px;max-width:620px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:6px 16px;margin-bottom:16px;border:1px solid var(--line)}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;font-size:22px;color:var(--pri2)}
+.step b{min-width:28px;text-align:center;font-size:19px}
+h2{font-size:15px;color:var(--sub);font-weight:600;margin:20px 4px 8px}
+#lista{list-style:none;margin:0;padding:0}
+#lista li{border-top:1px solid var(--line)}
+#lista li:first-child{border-top:0}
+#lista button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:12px 0;text-align:left;min-height:56px}
+.nota{display:block;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrs{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--pri2)}
+.vacio{color:var(--sub);padding:16px 0}
+.anio b{font-size:19px}
+.instalar{background:light-dark(#ffe6f0,#3d1b2b);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;font-size:15px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+.instalar[hidden]{display:none}
+.instalar button{border:0;background:none;font-size:20px;color:var(--sub);padding:0 4px}
+</style>
+<main>
+  <div class="instalar" id="instalar" hidden>
+    <div>Para usarla sin internet, instálala: toca <b>Compartir</b> en Safari y luego <b>Agregar a pantalla de inicio</b>.</div>
+    <button id="cerrarInstalar" aria-label="Cerrar">×</button>
+  </div>
+
+  <div class="card">
+    <div class="fila">
+      <span>Cursos bíblicos</span>
+      <div class="step">
+        <button id="cMenos" aria-label="Restar curso">−</button>
+        <b id="cursos">0</b>
+        <button id="cMas" aria-label="Sumar curso">+</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>Registros del mes</h2>
+  <div class="card"><ul id="lista"></ul></div>
+
+  <h2 id="anioTit">Año de servicio</h2>
+  <div class="card anio">
+    <div class="fila"><span>Total acumulado</span><b id="anioTotal">0 h</b></div>
+  </div>
+  <p class="pista">← Desliza la pantalla hacia la izquierda para ver el calendario del año</p>
+</main>
+
+<style>
+.vista{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5;padding-bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s}
+.vista.abierta{transform:none;visibility:visible;transition:transform .28s ease}
+.pista{text-align:center;font-size:16px;color:var(--sub);margin:4px 12px 20px}
+.pistaH{font-size:16px;font-weight:600;opacity:.85;text-align:left;margin:4px 0 0}
+.titAnio{font-size:30px;margin:18px 0 2px}
+.rango{font-size:18px;font-weight:600;margin-bottom:14px}
+.navAnio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px 16px 0;max-width:620px;margin:0 auto}
+.navAnio button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--pri2);font-size:17px;font-weight:700}
+.calAnio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mesT{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:118px;padding:12px 6px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--sub);text-align:center}
+.mesT.con{border-color:transparent;background:#f6b3cc;color:#3a0d24}
+.mesT .n{font-size:16px;font-weight:700;color:inherit}
+.mesT .y{font-size:13px;opacity:.75}
+.mesT .h{font-size:24px;font-weight:800;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mesT .c{font-size:13px;margin-top:2px}
+.mesT.cero .h{font-size:16px;font-weight:500}
+.mesT.actual{outline:3px solid #c2185b;outline-offset:2px}
+.mesT .hoy{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#c2185b;color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;white-space:nowrap}
+</style>
+<div class="vista" id="vistaAnio" aria-hidden="true">
+  <header>
+    <div class="pistaH">Desliza hacia la derecha para volver →</div>
+    <h1 class="titAnio">Horas del año</h1>
+    <div class="rango" id="anioRango"></div>
+    <div class="lbl">Total del año</div>
+    <div class="total" id="anioTotal2">0 h</div>
+  </header>
+  <div class="navAnio">
+    <button id="anioPrev">‹ Año anterior</button>
+    <button id="anioNext">Año siguiente ›</button>
+  </div>
+  <main>
+    <div class="calAnio" id="meses"></div>
+    <p class="info" style="text-align:center;margin-top:18px">Toca un mes para ver sus días.</p>
+  </main>
+</div>
+
+<style>
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));display:flex}
+.fab button{height:58px;border:0;border-radius:29px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+#btnNuevo{background:var(--acc);color:#5a0d30;padding:0 36px;font-size:18px;white-space:nowrap}
+</style>
+<div class="fab">
+  <button id="btnNuevo">+ Agregar</button>
+</div>
+
+<style>
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.velo[hidden]{display:none}
+.hoja{background:var(--card);width:100%;max-width:620px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.hoja h3{margin:0 0 14px;font-size:20px}
+.campo{display:block;margin-bottom:14px}
+.campo span{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
+.campo input,.campo select{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.acciones{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.acciones button{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:transparent;font-weight:600}
+.btnPri{background:#e0578d!important;color:#fff;border:0!important}
+.btnDel{background:var(--danger)!important;color:#fff;border:0!important;flex-basis:100%!important;font-size:17px;margin-top:8px}
+.btnDel.confirmar{background:#8e1b10!important}
+.info{font-size:14px;color:var(--sub);margin:10px 0 0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<div class="velo" id="veloEditor" hidden>
+  <form class="hoja" id="formEditor">
+    <h3 id="edTitulo">Nuevo registro</h3>
+    <label class="campo"><span>Fecha</span><input type="date" id="fFecha" required></label>
+    <div class="dos">
+      <label class="campo"><span>Horas</span><select id="fHoras"></select></label>
+      <label class="campo"><span>Minutos</span><select id="fMin"></select></label>
+    </div>
+    <label class="campo"><span>Nota (opcional)</span><input type="text" id="fNota" placeholder="Ej.: de casa en casa" maxlength="120"></label>
+    <div class="acciones">
+      <button type="button" id="edCancelar">Cancelar</button>
+      <button type="submit" class="btnPri">Guardar</button>
+      <button type="button" class="btnDel" id="edEliminar" hidden>Eliminar registro</button>
+    </div>
+  </form>
+</div>
+
+<div class="velo" id="veloAjustes" hidden>
+  <div class="hoja">
+    <h3>Ajustes</h3>
+    <div class="fila">
+      <span>Meta mensual</span>
+      <div class="step">
+        <button id="mMenos" aria-label="Bajar meta">−</button>
+        <b id="metaVal">0</b>
+        <button id="mMas" aria-label="Subir meta">+</button>
+      </div>
+    </div>
+    <p class="info">En horas. Déjala en 0 si no quieres usar meta.</p>
+    <h2>Respaldo</h2>
+    <div class="acciones">
+      <button id="btnExportar">Exportar copia</button>
+      <button id="btnImportar">Importar copia</button>
+      <input type="file" id="fArchivo" accept=".json,application/json" hidden>
+    </div>
+    <p class="info">Tus datos se guardan solo en este teléfono y la app no usa internet. Si borras el ícono de la pantalla de inicio, se borran los registros: exporta una copia de vez en cuando y guárdala en Archivos o iCloud.</p>
+    <div class="acciones"><button class="btnPri" id="ajCerrar">Listo</button></div>
+  </div>
+</div>
+
+<style>
+#aviso{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#5a0d30;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:90vw;text-align:center}
+</style>
+<div id="aviso" hidden></div>
+
+<script>
+{
+  const CLAVE = 'horas-servicio-v1';
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function cargar() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLAVE));
+      if (d && Array.isArray(d.registros)) return { registros: d.registros, cursos: d.cursos || {}, meta: d.meta | 0 };
+    } catch (e) {}
+    return { registros: [], cursos: {}, meta: 0 };
+  }
+  let datos = cargar();
+  function guardar() {
+    try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+    catch (e) { aviso('No se pudo guardar'); }
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  const hoy = new Date();
+  const hoyStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  let vy = hoy.getFullYear(), vm = hoy.getMonth() + 1;
+  const claveMes = () => `${vy}-${pad(vm)}`;
+
+  const fmt = min => { const h = Math.floor(min / 60), m = min % 60; return m === 0 ? `${h} h` : h === 0 ? `${m} min` : `${h} h ${m} min`; };
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const nombreMes = (y, m) => cap(new Date(y, m - 1, 1).toLocaleDateString('es', { month: 'long', year: 'numeric' }));
+  const nombreDia = f => { const [y, m, d] = f.split('-').map(Number); return cap(new Date(y, m - 1, d).toLocaleDateString('es', { weekday: 'long', day: 'numeric' })); };
+
+  const delMes = () => datos.registros
+    .filter(r => r.fecha.startsWith(claveMes() + '-'))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const suma = lista => lista.reduce((t, r) => t + (r.min | 0), 0);
+
+  function rangoAnio() {
+    const ini = vm >= 9 ? vy : vy - 1;
+    return { ini, desde: `${ini}-09-01`, hasta: `${ini + 1}-08-31` };
+  }
+
+  function render() {
+    $('mesNombre').textContent = nombreMes(vy, vm);
+    const lista = delMes();
+    const min = suma(lista);
+    $('total').textContent = fmt(min);
+
+    const meta = datos.meta * 60;
+    $('metaBox').hidden = !meta;
+    if (meta) {
+      $('metaBar').style.width = Math.min(100, min / meta * 100) + '%';
+      const faltan = meta - min;
+      $('metaTxt').textContent = faltan <= 0 ? `¡Meta de ${datos.meta} h cumplida!` : `Faltan ${fmt(faltan)} para la meta de ${datos.meta} h`;
+    }
+
+    $('cursos').textContent = datos.cursos[claveMes()] || 0;
+
+    $('lista').innerHTML = lista.length
+      ? lista.map(r => `<li><button data-id="${esc(r.id)}"><span>${esc(nombreDia(r.fecha))}${r.nota ? `<span class="nota">${esc(r.nota)}</span>` : ''}</span><span class="hrs">${esc(fmt(r.min))}</span></button></li>`).join('')
+      : '<li class="vacio">Sin registros este mes. Toca “+ Agregar”.</li>';
+
+    const a = rangoAnio();
+    $('anioTit').textContent = `Año de servicio (sep. ${a.ini} – ago. ${a.ini + 1})`;
+    $('anioTotal').textContent = fmt(suma(datos.registros.filter(r => r.fecha >= a.desde && r.fecha <= a.hasta)));
+  }
+
+  function cambiarMes(d) {
+    vm += d;
+    if (vm < 1) { vm = 12; vy--; }
+    if (vm > 12) { vm = 1; vy++; }
+    render();
+  }
+  $('prev').onclick = () => cambiarMes(-1);
+  $('next').onclick = () => cambiarMes(1);
+
+  function fijarCursos(d) {
+    const k = claveMes();
+    datos.cursos[k] = Math.max(0, (datos.cursos[k] || 0) + d);
+    guardar(); render();
+  }
+  $('cMenos').onclick = () => fijarCursos(-1);
+  $('cMas').onclick = () => fijarCursos(1);
+
+  // ----- Editor -----
+  $('fHoras').innerHTML = Array.from({ length: 25 }, (_, h) => `<option value="${h}">${h} h</option>`).join('');
+  $('fMin').innerHTML = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${i} min</option>`).join('');
+  let editId = null, confirmarBorrar = false;
+
+  function abrirEditor(reg) {
+    editId = reg ? reg.id : null;
+    confirmarBorrar = false;
+    $('edEliminar').textContent = 'Eliminar registro'; $('edEliminar').classList.remove('confirmar');
+    $('edTitulo').textContent = reg ? 'Editar registro' : 'Nuevo registro';
+    $('edEliminar').hidden = !reg;
+    const sugerida = claveMes() === hoyStr().slice(0, 7) ? hoyStr() : `${claveMes()}-01`;
+    $('fFecha').value = reg ? reg.fecha : sugerida;
+    const min = reg ? reg.min : 60;
+    $('fHoras').value = Math.min(24, Math.floor(min / 60));
+    $('fMin').value = min % 60;
+    $('fNota').value = reg ? reg.nota || '' : '';
+    $('veloEditor').hidden = false;
+  }
+  const cerrarEditor = () => { $('veloEditor').hidden = true; };
+
+  $('btnNuevo').onclick = () => abrirEditor(null);
+  $('lista').onclick = e => {
+    const b = e.target.closest('button[data-id]');
+    if (b) abrirEditor(datos.registros.find(r => r.id === b.dataset.id));
+  };
+  $('edCancelar').onclick = cerrarEditor;
+  $('veloEditor').onclick = e => { if (e.target === $('veloEditor')) cerrarEditor(); };
+
+  $('formEditor').onsubmit = e => {
+    e.preventDefault();
+    const fecha = $('fFecha').value;
+    const min = (+$('fHoras').value) * 60 + (+$('fMin').value);
+    if (!fecha) { aviso('Elige una fecha'); return; }
+    if (!min) { aviso('Indica las horas o minutos'); return; }
+    const nota = $('fNota').value.trim();
+    if (editId) {
+      const r = datos.registros.find(x => x.id === editId);
+      if (r) Object.assign(r, { fecha, min, nota });
+    } else {
+      datos.registros.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), fecha, min, nota });
+    }
+    guardar();
+    const [y, m] = fecha.split('-').map(Number);
+    vy = y; vm = m;
+    cerrarEditor(); render();
+    aviso('Guardado');
+  };
+
+  $('edEliminar').onclick = () => {
+    if (!confirmarBorrar) { confirmarBorrar = true; $('edEliminar').textContent = '¿Seguro? Toca otra vez para eliminar'; $('edEliminar').classList.add('confirmar'); return; }
+    datos.registros = datos.registros.filter(r => r.id !== editId);
+    guardar(); cerrarEditor(); render();
+    aviso('Registro eliminado');
+  };
+
+  // ----- Ajustes -----
+  const abrirAjustes = () => { $('metaVal').textContent = datos.meta; $('veloAjustes').hidden = false; };
+  const cerrarAjustes = () => { $('veloAjustes').hidden = true; render(); };
+  $('btnAjustes').onclick = abrirAjustes;
+  $('ajCerrar').onclick = cerrarAjustes;
+  $('veloAjustes').onclick = e => { if (e.target === $('veloAjustes')) cerrarAjustes(); };
+  const cambiarMeta = d => { datos.meta = Math.max(0, Math.min(150, datos.meta + d)); $('metaVal').textContent = datos.meta; guardar(); };
+  $('mMenos').onclick = () => cambiarMeta(-5);
+  $('mMas').onclick = () => cambiarMeta(5);
+
+  $('btnExportar').onclick = async () => {
+    const nombre = `horas-servicio-${hoyStr()}.json`;
+    const blob = new Blob([JSON.stringify(datos, null, 1)], { type: 'application/json' });
+    try {
+      const archivo = new File([blob], nombre, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        await navigator.share({ files: [archivo], title: 'Respaldo horas de servicio' });
+        return;
+      }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+
+  $('btnImportar').onclick = () => $('fArchivo').click();
+  $('fArchivo').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || !Array.isArray(d.registros)) throw new Error();
+      const ids = new Set(datos.registros.map(r => r.id));
+      let n = 0;
+      for (const r of d.registros) {
+        if (r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) && !ids.has(r.id)) {
+          datos.registros.push({ id: String(r.id), fecha: r.fecha, min: r.min | 0, nota: String(r.nota || '') });
+          n++;
+        }
+      }
+      Object.assign(datos.cursos, d.cursos || {});
+      if (d.meta) datos.meta = d.meta | 0;
+      guardar(); $('metaVal').textContent = datos.meta; render();
+      aviso(`Copia importada: ${n} registros nuevos`);
+    } catch (err) { aviso('Ese archivo no es una copia válida'); }
+  };
+
+  // ----- Vista anual -----
+  let anioIni = 0;
+  function renderAnio() {
+    $('anioRango').textContent = `Septiembre ${anioIni} a agosto ${anioIni + 1}`;
+    const actual = hoyStr().slice(0, 7);
+    const meses = Array.from({ length: 12 }, (_, i) => {
+      const m = ((8 + i) % 12) + 1;
+      const y = m >= 9 ? anioIni : anioIni + 1;
+      const k = `${y}-${pad(m)}`;
+      return { y, m, k, min: suma(datos.registros.filter(r => r.fecha.startsWith(k + '-'))), cursos: datos.cursos[k] || 0 };
+    });
+    const total = meses.reduce((t, x) => t + x.min, 0);
+    const conHoras = meses.filter(x => x.min > 0).length;
+    $('anioTotal2').textContent = fmt(total);
+    $('meses').innerHTML = meses.map(x => {
+      const nom = cap(new Date(x.y, x.m - 1, 1).toLocaleDateString('es', { month: 'long' }));
+      const esActual = x.k === actual;
+      const cursos = x.cursos ? `<span class="c">${x.cursos} ${x.cursos > 1 ? 'cursos' : 'curso'}</span>` : '';
+      return `<button class="mesT${x.min ? ' con' : ' cero'}${esActual ? ' actual' : ''}" data-y="${x.y}" data-m="${x.m}">
+        ${esActual ? '<span class="hoy">Este mes</span>' : ''}
+        <span class="n">${esc(nom)}</span><span class="y">${x.y}</span>
+        <span class="h">${x.min ? esc(fmt(x.min)) : 'Sin horas'}</span>${cursos}</button>`;
+    }).join('');
+  }
+  const vista = $('vistaAnio');
+  const anioAbierto = () => vista.classList.contains('abierta');
+  function abrirAnio() {
+    anioIni = rangoAnio().ini; renderAnio();
+    vista.scrollTop = 0; vista.classList.add('abierta'); vista.setAttribute('aria-hidden', 'false');
+  }
+  function cerrarAnio() {
+    vista.classList.remove('abierta'); vista.setAttribute('aria-hidden', 'true');
+  }
+
+  // Deslizar: izquierda abre el calendario, derecha vuelve.
+  let x0 = null, y0 = 0;
+  const hojaAbierta = () => !$('veloEditor').hidden || !$('veloAjustes').hidden;
+  addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || hojaAbierta()) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && !anioAbierto()) abrirAnio();
+    else if (dx > 0 && anioAbierto()) cerrarAnio();
+  }, { passive: true });
+  $('anioPrev').onclick = () => { anioIni--; renderAnio(); };
+  $('anioNext').onclick = () => { anioIni++; renderAnio(); };
+  $('meses').onclick = e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    vy = +b.dataset.y; vm = +b.dataset.m;
+    cerrarAnio(); render(); scrollTo(0, 0);
+  };
+
+  // ----- Aviso -----
+  let tAviso;
+  function aviso(txt) {
+    const el = $('aviso');
+    el.textContent = txt; el.hidden = false;
+    clearTimeout(tAviso); tAviso = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  // ----- Instalación -----
+  const instalada = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let ocultar = false;
+  try { ocultar = localStorage.getItem('ocultarInstalar') === '1'; } catch (e) {}
+  $('instalar').hidden = instalada || ocultar;
+  $('cerrarInstalar').onclick = () => { $('instalar').hidden = true; try { localStorage.setItem('ocultarInstalar', '1'); } catch (e) {} };
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  render();
+}
+</script>
+</body>
+</html>
